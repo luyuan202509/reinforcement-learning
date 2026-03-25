@@ -12,7 +12,19 @@ class Bandit:
         else:
             return 0 # 不奖励
 
-
+class NonStatBandit:
+    '''老虎机 非稳态策略'''
+    def __init__(self, arms=10):
+        self.arms = arms
+        self.rates = np.random.rand(arms)   
+    
+    def play(self,arm):
+        rate = self.rates[arm]
+        self.rates += 0.1 * np.random.randn(self.arms) # 添加噪声
+        if rate > np.random.rand():
+            return 1
+        else:
+            return 0
 
 class Agent:
     def __init__(self, epsilon,action_size=10):
@@ -30,7 +42,20 @@ class Agent:
             return np.random.randint(0, len(self.Qs))
         return np.argmax(self.Qs)
 
+class AlphaAgent:
+    def __init__(self, epsilon,alpha, action_size=10):
+        self.epsilon = epsilon
+        self.alpha = alpha
+        self.Qs = np.zeros(action_size)
 
+    def update(self,action,reward):
+        # 使用alpha更新Q值
+        self.Qs[action] += self.alpha * (reward - self.Qs[action])
+
+    def get_action(self):
+        if np.random.rand() < self.epsilon:
+            return np.random.randint(0, len(self.Qs))
+        return np.argmax(self.Qs)
 
 def play_slot_1():
     '''连续3次选择臂0'''

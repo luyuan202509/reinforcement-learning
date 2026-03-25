@@ -1,15 +1,16 @@
 import numpy as np 
 import matplotlib.pyplot as plt
-from bandit import Bandit,Agent
+from bandit import Bandit,Agent,NonStatBandit,AlphaAgent
 
 runs = 200 
 steps = 1000 
 epsilon = 0.1
+alpha = 0.8
 all_rates = np.random.rand(runs,steps)
 
 for run in range(runs):
-    bandit = Bandit()
-    agent = Agent(epsilon)
+    bandit = NonStatBandit()
+    agent = AlphaAgent(alpha,epsilon)
     total_reward = 0
     rates = []
     for step in range(steps):
