@@ -1,4 +1,3 @@
-from re import S
 import numpy as np
 import matplotlib.pyplot as plt
 import typing 
@@ -48,6 +47,43 @@ class Solver:
             self.actions.append(k)
 
 
+class EpsilonGreedy(Solver):
+    """ epsilon 贪婪算法,继承 Solver 类 """
+    def __init__(self, bandit,epsilon = 0.01,init_porb = 0.5):
+        super(EpsilonGreedy,self).__init__(bandit)
+        self.epsilon = epsilon
+        # 初始化拉动所有拉杆的期望奖励值 
+        self.estimates = np.array([init_porb] * self.bandit.k)
+
+    def run_one_step(self):
+        # 策略函数
+        if np.random.rand() < self.epsilon:
+            # 探索
+            k = np.random.randint(self.bandit.k) # 随机选择一根拉杆 
+        else:
+            # 利用
+            k = np.argmax(self.estimates)
+        
+        # 获取当前动作的奖励并更新策略
+        reward = self.bandit.step(k)  # 得到本次动作的奖励
+        # 新平均值 = (旧平均值 × 旧计数 + 新数值) / (旧计数 + 1)
+        self.estimates[k] = (self.estimates[k] * self.counts[k] + reward) / (self.counts[k] + 1)
+        return k
+    
+    def plot_results(self,solvers,solver_name):
+        """生成累积懊悔随时间变化的图像。输入 solvers 是一个列表,列表中的每个元素是一种特定的策略。"""
+        for idx,sover in enumerate(solvers):
+            time_list = range(len(sover.regrets))
+            plt.plot(time_list,sover.regrets,label=solver_name[idx])
+    
+        plt.xlabel("Time Steps")
+        plt.ylabel("Cumulative Regret")
+        plt.title(f"{solvers[0].bandit.k}Cumulative Regret of Different Policies")
+        plt.legend()
+        plt.show()
+
+
+
 def main():
     np.random.seed(0)
     K = 10
@@ -58,12 +94,28 @@ def main():
     
 def main2():
     np.random.seed(0)
-    bandit= BernoulliBandit(10)
-
+    K = 10
+    bandit_10_arm = BernoulliBandit(K)
+    epsilon_greedy_solver = EpsilonGreedy(bandit_10_arm,epsilon=0.01)
+    epsilon_greedy_solver.run(5000)
+    print(f"epsilon-贪婪算法的累积懊悔为: {epsilon_greedy_solver.regret}")
+    epsilon_greedy_solver.plot_results([epsilon_greedy_solver],["EpsilonGreedy"])
+def main2_2():
+    np.random.seed(0)
+    K = 10
+    bandit_10_arm = BernoulliBandit(K)
+    epsilons = [1e-4, 0.01, 0.1, 0.25, 0.5]
+    epsilon_greedy_solver = [EpsilonGreedy(bandit_10_arm, epsilon=e) for e in epsilons]
+    epsilon_greedy_solver_names = [f"epsilon = {e}" for e in epsilons]
+    cnt = len(epsilons)
+    for solver in epsilon_greedy_solver:
+        solver.run(5000)
+        cnt -= 1
+        if cnt == 1:
+           solver.plot_results(epsilon_greedy_solver, epsilon_greedy_solver_names)
     
-    solver_instance = Solver(bandit)
-    solver_instance.run(10000)
+
 
 if __name__ == "__main__":
-    main()  
+    main2_2()  
 
