@@ -83,6 +83,41 @@ class EpsilonGreedy(Solver):
         plt.show()
 
 
+class DecayingEpsilonGreedy(Solver):
+    """ epsilon 值随时间衰减的 epsilon-贪婪算法,继承 Solver 类 """
+    def __init__(self, bandit,init_porb = 1.0):
+        super(DecayingEpsilonGreedy,self).__init__(bandit)
+        self.estimates = np.array([init_porb] * self.bandit.k)
+        self.total_count = 0
+
+    def run_one_step(self):
+        self.total_count += 1
+        #if np.random.random() < 1 / self.total_counts:
+        if np.random.random() < 1 / self.total_count: # epsilon 值随时间衰减
+            # 探索
+            k = np.random.randint(self.bandit.k) # 随机选择一根拉杆 
+        else:
+            # 利用
+            k = np.argmax(self.estimates)
+        
+        r = self.bandit.step(k)
+        self.estimates[k] = 1. /(self.counts[k] + 1) * (r - self.estimates[k])
+        return k
+    
+    def plot_results(self, solvers, solver_name):
+
+        """生成累积懊悔随时间变化的图像。输入 solvers 是一个列表,列表中的每个元素是一种特定的策略。"""
+        for idx,sover in enumerate(solvers):
+            time_list = range(len(sover.regrets))
+            plt.plot(time_list,sover.regrets,label=solver_name[idx])
+    
+        plt.xlabel("Time Steps")
+        plt.ylabel("Cumulative Regret")
+        plt.title(f"{solvers[0].bandit.k}Cumulative Regret of Different Policies")
+        plt.legend()
+        plt.show()
+
+    
 
 def main():
     np.random.seed(0)
@@ -113,9 +148,18 @@ def main2_2():
         cnt -= 1
         if cnt == 1:
            solver.plot_results(epsilon_greedy_solver, epsilon_greedy_solver_names)
+
+    
+def main3():
+    np.random.seed(1)
+    K = 10
+    bandit_10_arm = BernoulliBandit(K)
+    decaying_epsilon_greedy_solver = DecayingEpsilonGreedy(bandit_10_arm)
+    decaying_epsilon_greedy_solver.run(5000)
+    print('epsilon 值衰减的贪婪算法的累积懊悔为:', decaying_epsilon_greedy_solver.regret)
+    decaying_epsilon_greedy_solver.plot_results([decaying_epsilon_greedy_solver], ["DecayingEpsilonGreedy"])
     
 
-
 if __name__ == "__main__":
-    main2_2()  
+    main3()  
 
